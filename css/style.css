@@ -1,0 +1,104 @@
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: #f8f9fa;
+}
+
+.hero-section {
+  position: relative;
+  min-height: 480px;
+  background: url('../images/burger&fries.jpg') center center / cover no-repeat;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+}
+
+.hero-section .z-1 {
+  z-index: 1;
+}
+
+.input-group.rounded-pill {
+  border-radius: 50px !important;
+}
+.input-group.rounded-pill .form-control,
+.input-group.rounded-pill .input-group-text,
+.input-group.rounded-pill .form-select {
+  border-radius: 0 !important;
+}
+.input-group.rounded-pill .input-group-text:first-child {
+  border-radius: 50px 0 0 50px !important;
+}
+.input-group.rounded-pill .btn:last-child {
+  border-radius: 0 50px 50px 0 !important;
+}
+
+.category-card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.category-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.12) !important;
+}
+
+.cat-icon {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.13) !important;
+}
+
+.biz-img {
+  height: 180px;
+  object-fit: cover;
+}
+
+.biz-img-placeholder {
+  height: 180px;
+}
+
+.navbar-brand {
+  letter-spacing: 1px;
+}
+
+footer a:hover {
+  color: #fff !important;
+}
+
+#contact .card {
+  transition: none;
+}
+
+#contact .card:hover {
+  transform: none;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08) !important;
+}
+
+#detailModal .modal-xl {
+  max-width: 960px;
+}
+
+#detailModal .modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+#detailModal .modal-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+#detailModal .modal-body::-webkit-scrollbar-thumb {
+  background: #ddd;
+  border-radius: 10px;
+}
