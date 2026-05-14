@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Business Detail - BizFinder</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="./css/style.css"/>
+  <style>
+    .hero-detail {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      min-height: 260px;
+      display: flex;
+      align-items: flex-end;
+      padding: 32px;
+      position: relative;
+    }
+    .review-star { cursor: pointer; font-size: 1.3rem; color: #ccc; transition: color 0.1s; }
+    .review-star.active { color: #f59e0b; }
+    #bizMap { height: 280px; border-radius: 12px; overflow: hidden; border: 1px solid #eee; }
+    .rating-bar-fill { height: 8px; background: #dc3545; border-radius: 4px; }
+    .info-icon-box {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .review-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: #dc3545; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.9rem; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark sticky-top shadow">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand fw-bold text-danger fs-4" href="home.html">
+      <i class="bi bi-geo-alt-fill"></i> BizFinder
+    </a>
+    <a href="home.html" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-arrow-left"></i> Back to Listings
+    </a>
+  </div>
+</nav>
+
+<div id="heroSection" class="hero-detail">
+  <div class="position-relative z-1 w-100">
+    <div id="heroCatBadge" class="mb-2"></div>
+    <h1 id="heroName" class="text-white fw-bold mb-2"></h1>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div id="heroStars"></div>
+      <span id="heroRating" class="text-white small fw-semibold"></span>
+      <span id="heroOpenBadge"></span>
+    </div>
+  </div>
+</div>
+
+<div class="container py-4">
+  <div class="row g-4">
+
+    <div class="col-lg-8">
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex gap-2 flex-wrap">
+          <a id="directionsBtn" href="#" target="_blank" class="btn btn-danger px-4">
+            <i class="bi bi-map-fill"></i> Get Directions
+          </a>
+          <button class="btn btn-outline-secondary px-4" onclick="shareBusiness()">
+            <i class="bi bi-share"></i> Share
+          </button>
+          <a id="callBtn" href="#" class="btn btn-outline-success px-4">
+            <i class="bi bi-telephone-fill"></i> Call Now
+          </a>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-danger"></i> About</h5>
+        <p id="bizDesc" class="text-secondary mb-0" style="line-height:1.8"></p>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-danger"></i> Location</h5>
+        <div id="bizMap"></div>
+        <p class="text-muted small mt-3 mb-0" id="mapAddr"></p>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-chat-left-text text-danger"></i> Reviews</h5>
+        <div id="reviewsList" class="mb-4"></div>
+
+        <div class="bg-light rounded-3 p-3">
+          <h6 class="fw-semibold mb-3">Write a Review</h6>
+          <div class="d-flex gap-1 mb-3" id="starPicker">
+            <i class="bi bi-star review-star" data-val="1"></i>
+            <i class="bi bi-star review-star" data-val="2"></i>
+            <i class="bi bi-star review-star" data-val="3"></i>
+            <i class="bi bi-star review-star" data-val="4"></i>
+            <i class="bi bi-star review-star" data-val="5"></i>
+          </div>
+          <textarea id="reviewText" class="form-control mb-3" rows="3" placeholder="Share your experience..."></textarea>
+          <button class="btn btn-danger px-4" onclick="submitReview()">
+            <i class="bi bi-send"></i> Post Review
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col-lg-4">
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h6 class="fw-bold text-uppercase text-muted small mb-3" style="letter-spacing:1px">Business Info</h6>
+
+        <div class="d-flex align-items-start mb-3">
+          <div class="info-icon-box bg-danger-subtle me-3">
+            <i class="bi bi-clock-fill text-danger"></i>
+          </div>
+          <div>
+            <p class="fw-semibold small mb-0">Hours</p>
+            <p class="text-muted small mb-0" id="infoHours"></p>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-start mb-3">
+          <div class="info-icon-box bg-success-subtle me-3">
+            <i class="bi bi-telephone-fill text-success"></i>
+          </div>
+          <div>
+            <p class="fw-semibold small mb-0">Phone</p>
+            <p class="text-muted small mb-0" id="infoPhone"></p>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-start mb-3">
+          <div class="info-icon-box bg-primary-subtle me-3">
+            <i class="bi bi-geo-alt-fill text-primary"></i>
+          </div>
+          <div>
+            <p class="fw-semibold small mb-0">Address</p>
+            <p class="text-muted small mb-0" id="infoAddr"></p>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-start">
+          <div class="info-icon-box bg-warning-subtle me-3">
+            <i class="bi bi-tag-fill text-warning"></i>
+          </div>
+          <div>
+            <p class="fw-semibold small mb-0">Category</p>
+            <p class="text-muted small mb-0" id="infoCat"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h6 class="fw-bold text-uppercase text-muted small mb-3" style="letter-spacing:1px">Rating Breakdown</h6>
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span id="bigRating" class="fw-bold text-danger" style="font-size:2.5rem;line-height:1"></span>
+          <div>
+            <div id="bigStars" class="mb-1"></div>
+            <small class="text-muted" id="totalReviews"></small>
+          </div>
+        </div>
+        <div id="ratingBreakdown"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer class="bg-dark text-white py-3 mt-4">
+  <p class="text-center text-muted small mb-0">
+    &copy; 2024 BizFinder &mdash; Eman Fatima | SU92-BSITM-F24-220 | Prof. Abdul Wahab
+  </p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const businesses = {
+    d1:  { name: 'Tasty Bites Restaurant',  cat: 'Food',        rating: '5/5', reviews: 42,  addr: '123 Main Street, Lahore',         phone: '0300 1234567',  hours: '11AM - 11PM',    desc: 'Authentic Pakistani and Chinese food. Family friendly atmosphere.',                    lat: 31.5204, lng: 74.3587, openHour: 11, closeHour: 23, alwaysOpen: false },
+    d2:  { name: 'Pizza Palace',             cat: 'Food',        rating: '5/5', reviews: 38,  addr: '89 Food Street, Lahore',          phone: '0311 8889999',  hours: '12PM - 12AM',    desc: 'Best pizza in town with unique toppings and fresh ingredients.',                       lat: 31.5497, lng: 74.3436, openHour: 12, closeHour: 24, alwaysOpen: false },
+    d3:  { name: 'Burger Hub',               cat: 'Food',        rating: '4/5', reviews: 27,  addr: '15 Liberty Market, Lahore',       phone: '0300 7778889',  hours: '12PM - 1AM',     desc: 'Juicy burgers and crispy fries. Best fast food in Liberty Market.',                    lat: 31.5100, lng: 74.3290, openHour: 12, closeHour: 25, alwaysOpen: false },
+    d4:  { name: 'Fashion Hub',              cat: 'Shopping',    rating: '4/5', reviews: 19,  addr: '45 Mall Road, Lahore',            phone: '0321 9876543',  hours: '10AM - 9PM',     desc: 'Latest fashion clothing and accessories for men and women.',                           lat: 31.5560, lng: 74.3190, openHour: 10, closeHour: 21, alwaysOpen: false },
+    d5:  { name: 'Tech World',               cat: 'Shopping',    rating: '4/5', reviews: 31,  addr: '34 Electronics Market, Lahore',   phone: '0300 4445556',  hours: '11AM - 8PM',     desc: 'Latest smartphones, laptops and gadgets at competitive prices.',                       lat: 31.5350, lng: 74.3100, openHour: 11, closeHour: 20, alwaysOpen: false },
+    d6:  { name: 'City Hospital',            cat: 'Health',      rating: '5/5', reviews: 88,  addr: '789 Health Avenue, Lahore',       phone: '042 1234567',   hours: '24/7 Emergency', desc: 'Modern hospital with experienced doctors and state-of-the-art facilities.',             lat: 31.5250, lng: 74.3450, openHour: 0,  closeHour: 24, alwaysOpen: true  },
+    d7:  { name: 'Wellness Spa',             cat: 'Health',      rating: '5/5', reviews: 56,  addr: '7 Relaxation Lane, Lahore',       phone: '0322 7778889',  hours: '10AM - 9PM',     desc: 'Premium massage and beauty treatments for total relaxation.',                          lat: 31.5180, lng: 74.3600, openHour: 10, closeHour: 21, alwaysOpen: false },
+    d8:  { name: 'Elite Academy',            cat: 'Education',   rating: '4/5', reviews: 23,  addr: '12 Education Street, Lahore',     phone: '0333 5557777',  hours: '9AM - 7PM',      desc: 'Web development, digital marketing and IT courses for professionals.',                 lat: 31.5420, lng: 74.3700, openHour: 9,  closeHour: 19, alwaysOpen: false },
+    d9:  { name: 'Quick Fix Services',       cat: 'Services',    rating: '4/5', reviews: 15,  addr: '56 Service Road, Lahore',         phone: '0345 1112223',  hours: '8AM - 10PM',     desc: 'Plumbing, electrical and AC repair services at your doorstep.',                       lat: 31.5300, lng: 74.3800, openHour: 8,  closeHour: 22, alwaysOpen: false },
+    d10: { name: 'Pearl Continental Hotel',  cat: 'Travel',      rating: '4/5', reviews: 64,  addr: 'Shahrah-e-Quaid-e-Azam, Lahore', phone: '042 111505505', hours: 'Open 24/7',      desc: 'Luxury 5-star hotel in the heart of Lahore with world-class amenities.',               lat: 31.5497, lng: 74.3236, openHour: 0,  closeHour: 24, alwaysOpen: true  },
+    d11: { name: 'Glamour Beauty Salon',     cat: 'Beauty',      rating: '5/5', reviews: 47,  addr: '22 MM Alam Road, Lahore',         phone: '0300 9998887',  hours: '10AM - 8PM',     desc: 'Premium beauty treatments, hair styling and makeup services.',                         lat: 31.5150, lng: 74.3400, openHour: 10, closeHour: 20, alwaysOpen: false },
+    d12: { name: 'FitZone Gym',              cat: 'Gym/Fitness', rating: '4/5', reviews: 33,  addr: '8 DHA Phase 5, Lahore',           phone: '0321 4443332',  hours: '6AM - 10PM',     desc: 'Modern gym with latest equipment, personal trainers and fitness classes.',             lat: 31.4800, lng: 74.4000, openHour: 6,  closeHour: 22, alwaysOpen: false },
+    d13: { name: 'Lahore Grill Restaurant',  cat: 'Restaurant',  rating: '5/5', reviews: 71,  addr: '34 Gulberg III, Lahore',          phone: '042 35761234',  hours: '12PM - 12AM',    desc: 'Authentic Lahori cuisine with live BBQ and traditional recipes.',                      lat: 31.5200, lng: 74.3300, openHour: 12, closeHour: 24, alwaysOpen: false },
+    d14: { name: 'Sky Properties',           cat: 'Real Estate', rating: '4/5', reviews: 18,  addr: '15 Johar Town, Lahore',           phone: '0300 1112223',  hours: '9AM - 6PM',      desc: 'Trusted real estate agency for buying, selling and renting properties.',               lat: 31.4700, lng: 74.2800, openHour: 9,  closeHour: 18, alwaysOpen: false }
+  };
+
+  function isOpenNow(b) {
+    if (b.alwaysOpen) return true;
+    const h = new Date().getHours();
+    if (b.closeHour > 24) return h >= b.openHour || h < (b.closeHour - 24);
+    if (b.closeHour === 24) return h >= b.openHour;
+    return h >= b.openHour && h < b.closeHour;
+  }
+
+  function starsHtml(n, size) {
+    let s = '';
+    for (let i = 1; i <= 5; i++)
+      s += i <= n
+        ? '<i class="bi bi-star-fill text-warning' + (size ? ' ' + size : '') + '"></i>'
+        : '<i class="bi bi-star text-warning' + (size ? ' ' + size : '') + '"></i>';
+    return s;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const bizId = params.get('id');
+
+  const savedAdded = JSON.parse(localStorage.getItem('bizfinder_added') || '[]');
+  savedAdded.forEach(function(biz) {
+    businesses[biz.id] = biz;
+  });
+
+  const b = businesses[bizId];
+
+  if (!b) {
+    document.body.innerHTML = '<div class="container py-5 text-center"><h3>Business not found.</h3><a href="home.html" class="btn btn-danger mt-3">Go Home</a></div>';
+  } else {
+    document.title = b.name + ' - BizFinder';
+
+    const open = isOpenNow(b);
+    const ratingNum = parseInt(b.rating);
+
+    document.getElementById('heroName').textContent = b.name;
+    document.getElementById('heroCatBadge').innerHTML = '<span class="badge" style="background:rgba(255,255,255,0.25)">' + b.cat + '</span>';
+    document.getElementById('heroStars').innerHTML = starsHtml(ratingNum, 'fs-5');
+    document.getElementById('heroRating').textContent = b.rating + ' (' + b.reviews + ' reviews)';
+    document.getElementById('heroOpenBadge').innerHTML = open
+      ? '<span class="badge bg-success fs-6">Open Now</span>'
+      : '<span class="badge bg-danger fs-6">Closed</span>';
+
+    document.getElementById('bizDesc').textContent = b.desc;
+    document.getElementById('mapAddr').innerHTML = '<i class="bi bi-geo-alt-fill text-danger"></i> ' + b.addr;
+    document.getElementById('infoHours').textContent = b.hours;
+    document.getElementById('infoPhone').textContent = b.phone;
+    document.getElementById('infoAddr').textContent = b.addr;
+    document.getElementById('infoCat').textContent = b.cat;
+
+    document.getElementById('directionsBtn').href =
+      'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.name + ' ' + b.addr);
+    document.getElementById('callBtn').href = 'tel:' + b.phone.replace(/\s/g, '');
+
+    document.getElementById('bigRating').textContent = b.rating.replace('/5', '');
+    document.getElementById('bigStars').innerHTML = starsHtml(ratingNum);
+    document.getElementById('totalReviews').textContent = b.reviews + ' reviews';
+
+    const breakdown = [
+      { label: '5 star', pct: 60 },
+      { label: '4 star', pct: 25 },
+      { label: '3 star', pct: 10 },
+      { label: '2 star', pct: 3  },
+      { label: '1 star', pct: 2  }
+    ];
+    document.getElementById('ratingBreakdown').innerHTML = breakdown.map(function(r) {
+      return '<div class="d-flex align-items-center gap-2 mb-2">' +
+        '<small class="text-muted" style="width:44px;font-size:0.72rem">' + r.label + '</small>' +
+        '<div class="flex-grow-1 bg-light rounded" style="height:8px;overflow:hidden">' +
+        '<div class="rating-bar-fill" style="width:' + r.pct + '%"></div></div>' +
+        '<small class="text-muted" style="width:30px;font-size:0.72rem">' + r.pct + '%</small>' +
+        '</div>';
+    }).join('');
+
+    const map = L.map('bizMap').setView([b.lat, b.lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    L.marker([b.lat, b.lng]).addTo(map)
+      .bindPopup('<b>' + b.name + '</b><br>' + b.addr).openPopup();
+
+    renderReviews();
+  }
+
+  let selectedStars = 0;
+
+  document.querySelectorAll('.review-star').forEach(function(star) {
+    star.addEventListener('mouseover', function() {
+      const val = parseInt(this.dataset.val);
+      document.querySelectorAll('.review-star').forEach(function(s) {
+        const sv = parseInt(s.dataset.val);
+        s.className = 'bi review-star ' + (sv <= val ? 'bi-star-fill active' : 'bi-star');
+        s.style.color = sv <= val ? '#f59e0b' : '#ccc';
+      });
+    });
+    star.addEventListener('mouseout', function() {
+      document.querySelectorAll('.review-star').forEach(function(s) {
+        const sv = parseInt(s.dataset.val);
+        s.className = 'bi review-star ' + (sv <= selectedStars ? 'bi-star-fill active' : 'bi-star');
+        s.style.color = sv <= selectedStars ? '#f59e0b' : '#ccc';
+      });
+    });
+    star.addEventListener('click', function() {
+      selectedStars = parseInt(this.dataset.val);
+      document.querySelectorAll('.review-star').forEach(function(s) {
+        const sv = parseInt(s.dataset.val);
+        s.className = 'bi review-star ' + (sv <= selectedStars ? 'bi-star-fill active' : 'bi-star');
+        s.style.color = sv <= selectedStars ? '#f59e0b' : '#ccc';
+      });
+    });
+  });
+
+  function renderReviews() {
+    const all = JSON.parse(localStorage.getItem('bizfinder_reviews') || '{}');
+    const list = all[bizId] || [];
+    const container = document.getElementById('reviewsList');
+    if (list.length === 0) {
+      container.innerHTML = '<p class="text-muted">No reviews yet. Be the first to review!</p>';
+      return;
+    }
+    container.innerHTML = list.map(function(r) {
+      return '<div class="d-flex gap-3 mb-4">' +
+        '<div class="review-avatar">' + r.name.charAt(0).toUpperCase() + '</div>' +
+        '<div class="flex-grow-1">' +
+        '<div class="d-flex justify-content-between align-items-center mb-1">' +
+        '<span class="fw-semibold">' + r.name + '</span>' +
+        '<small class="text-muted">' + r.date + '</small></div>' +
+        '<div class="mb-1">' + starsHtml(r.stars) + '</div>' +
+        '<p class="text-secondary mb-0">' + r.text + '</p>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function submitReview() {
+    const text = document.getElementById('reviewText').value.trim();
+    if (!text || selectedStars === 0) {
+      alert('Please select stars and write a review.');
+      return;
+    }
+    const user = JSON.parse(localStorage.getItem('bizfinder_current_user') || 'null');
+    const name = user ? user.name : 'Guest';
+    const all = JSON.parse(localStorage.getItem('bizfinder_reviews') || '{}');
+    if (!all[bizId]) all[bizId] = [];
+    const now = new Date();
+    all[bizId].unshift({
+      name: name,
+      stars: selectedStars,
+      text: text,
+      date: now.toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
+    });
+    localStorage.setItem('bizfinder_reviews', JSON.stringify(all));
+    document.getElementById('reviewText').value = '';
+    selectedStars = 0;
+    document.querySelectorAll('.review-star').forEach(function(s) {
+      s.className = 'bi bi-star review-star';
+      s.style.color = '#ccc';
+    });
+    renderReviews();
+  }
+
+  function shareBusiness() {
+    if (!b) return;
+    const url = window.location.href;
+    const text = b.name + ' — ' + b.addr + ' | ' + b.phone;
+    if (navigator.share) {
+      navigator.share({ title: b.name, text: text, url: url });
+    } else {
+      navigator.clipboard.writeText(text + '\n' + url).then(function() {
+        alert('Link copied to clipboard!');
+      });
+    }
+  }
+</script>
+</body>
+</html>

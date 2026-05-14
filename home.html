@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BizFinder - Find Local Businesses</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="./css/style.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    .open-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .card-img-wrap {
+      position: relative;
+    }
+    .biz-img, .biz-img-placeholder {
+      height: 180px;
+      object-fit: cover;
+      width: 100%;
+    }
+    .biz-img-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .review-count {
+      font-size: 0.78rem;
+      color: #888;
+    }
+    #bizMap { height: 220px; border-radius: 10px; overflow: hidden; }
+    .cat-icon { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand fw-bold text-danger fs-4" href="#">
+      <i class="bi bi-geo-alt-fill"></i> BizFinder
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto gap-2 align-items-lg-center">
+        <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="#categories">Categories</a></li>
+        <li class="nav-item"><a class="nav-link" href="#listing">Businesses</a></li>
+        <li class="nav-item"><a class="nav-link" href="#add">Add Business</a></li>
+        <li class="nav-item"><a class="nav-link" href="#contact">Contact Us</a></li>
+        <li class="nav-item">
+          <a class="btn btn-danger btn-sm px-3" href="#add">
+            <i class="bi bi-plus-circle"></i> Add Listing
+          </a>
+        </li>
+        <li class="nav-item" id="navAuthButtons">
+          <button class="btn btn-outline-light btn-sm px-3 me-1" data-bs-toggle="modal" data-bs-target="#loginModal">
+            <i class="bi bi-box-arrow-in-right"></i> Login
+          </button>
+          <button class="btn btn-warning btn-sm px-3" data-bs-toggle="modal" data-bs-target="#signupModal">
+            <i class="bi bi-person-plus"></i> Sign Up
+          </button>
+        </li>
+        <li class="nav-item d-none" id="navUserInfo">
+          <div class="d-flex align-items-center gap-2">
+            <span class="text-white small"><i class="bi bi-person-circle"></i> <span id="navUserName"></span></span>
+            <button class="btn btn-outline-danger btn-sm px-2" onclick="logoutUser()">
+              <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<section id="home" class="hero-section d-flex align-items-center">
+  <div class="hero-overlay"></div>
+  <div class="container text-center text-white position-relative z-1">
+    <h1 class="display-4 fw-bold mb-2">Find the Best Businesses Near You</h1>
+    <p class="lead mb-4">Restaurants, Shops, Hospitals, Services &amp; More</p>
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="input-group input-group-lg shadow-lg rounded-pill overflow-hidden">
+          <span class="input-group-text bg-white border-0 ps-4">
+            <i class="bi bi-search text-muted"></i>
+          </span>
+          <input type="text" id="searchInput" class="form-control border-0 py-3"
+            placeholder="Search restaurants, shops, services..."/>
+          <select class="form-select border-0 border-start" id="categoryFilter" style="max-width:170px">
+            <option value="">All Categories</option>
+            <option value="food">Food</option>
+            <option value="shopping">Shopping</option>
+            <option value="health">Health</option>
+            <option value="education">Education</option>
+            <option value="services">Services</option>
+            <option value="travel">Travel</option>
+            <option value="beauty">Beauty</option>
+            <option value="gym">Gym/Fitness</option>
+            <option value="restaurant">Restaurants</option>
+            <option value="realestate">Real Estate</option>
+          </select>
+          <button class="btn btn-danger px-4" onclick="searchBusinesses()">Search</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="bg-dark text-white py-3">
+  <div class="container">
+    <div class="row text-center g-2">
+      <div class="col-4">
+        <h5 class="mb-0 text-danger fw-bold">14+</h5>
+        <small class="text-muted">Businesses</small>
+      </div>
+      <div class="col-4">
+        <h5 class="mb-0 text-danger fw-bold">10</h5>
+        <small class="text-muted">Categories</small>
+      </div>
+      <div class="col-4">
+        <h5 class="mb-0 text-danger fw-bold">Lahore</h5>
+        <small class="text-muted">City</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="categories" class="py-5 bg-light">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4">Browse by Category</h2>
+    <div class="row g-3 justify-content-center">
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('food')" style="cursor:pointer">
+          <div class="cat-icon bg-danger-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-egg-fried text-danger fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Food</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('shopping')" style="cursor:pointer">
+          <div class="cat-icon bg-primary-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-bag-heart text-primary fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Shopping</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('health')" style="cursor:pointer">
+          <div class="cat-icon bg-success-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-heart-pulse text-success fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Health</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('education')" style="cursor:pointer">
+          <div class="cat-icon bg-warning-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-mortarboard text-warning fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Education</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('services')" style="cursor:pointer">
+          <div class="cat-icon bg-info-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-tools text-info fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Services</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('travel')" style="cursor:pointer">
+          <div class="cat-icon rounded-circle mx-auto mb-2" style="background:#ede7f6">
+            <i class="bi bi-airplane fs-3" style="color:#6f42c1"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Travel</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('beauty')" style="cursor:pointer">
+          <div class="cat-icon rounded-circle mx-auto mb-2" style="background:#fce4ec">
+            <i class="bi bi-scissors fs-3" style="color:#e91e8c"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Beauty</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('gym')" style="cursor:pointer">
+          <div class="cat-icon bg-warning-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-bicycle text-warning fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Gym/Fitness</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('restaurant')" style="cursor:pointer">
+          <div class="cat-icon bg-danger-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-cup-hot text-danger fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Restaurants</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="category-card text-center p-3 rounded-3 shadow-sm bg-white h-100" onclick="filterCategory('realestate')" style="cursor:pointer">
+          <div class="cat-icon bg-secondary-subtle rounded-circle mx-auto mb-2">
+            <i class="bi bi-house text-secondary fs-3"></i>
+          </div>
+          <p class="mb-0 fw-semibold small">Real Estate</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="listing" class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="fw-bold mb-0">All Businesses</h2>
+      <button class="btn btn-outline-secondary btn-sm" onclick="filterCategory('')">
+        <i class="bi bi-x-circle"></i> Clear Filter
+      </button>
+    </div>
+    <div id="noResults" class="alert alert-warning d-none">No businesses found.</div>
+    <div class="row g-4" id="businessGrid">
+
+      <div class="col-md-6 col-lg-4 biz-card" data-category="food" data-name="tasty bites restaurant">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/burger.jpg" class="card-img-top biz-img" alt="Tasty Bites"/>
+            <span class="open-badge" id="badge-d1"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-danger mb-2">Food</span>
+            <h5 class="card-title fw-bold">Tasty Bites Restaurant</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i>
+              <small class="text-muted ms-1">5.0</small>
+            </div>
+            <p class="review-count mb-1">42 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 123 Main Street, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 11AM - 11PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-danger btn-sm w-100" onclick="showDetail('d1')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="food" data-name="pizza palace">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/pizza.jpg" class="card-img-top biz-img" alt="Pizza Palace"/>
+            <span class="open-badge" id="badge-d2"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-danger mb-2">Food</span>
+            <h5 class="card-title fw-bold">Pizza Palace</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i>
+              <small class="text-muted ms-1">5.0</small>
+            </div>
+            <p class="review-count mb-1">38 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 89 Food Street, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 12PM - 12AM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-danger btn-sm w-100" onclick="showDetail('d2')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="food" data-name="burger hub">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/burger&fries.jpg" class="card-img-top biz-img" alt="Burger Hub"/>
+            <span class="open-badge" id="badge-d3"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-danger mb-2">Food</span>
+            <h5 class="card-title fw-bold">Burger Hub</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">27 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 15 Liberty Market, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 12PM - 1AM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-danger btn-sm w-100" onclick="showDetail('d3')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="shopping" data-name="fashion hub">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/fashion hub.jpg" class="card-img-top biz-img" alt="Fashion Hub"/>
+            <span class="open-badge" id="badge-d4"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-primary mb-2">Shopping</span>
+            <h5 class="card-title fw-bold">Fashion Hub</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">19 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 45 Mall Road, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 10AM - 9PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-primary btn-sm w-100" onclick="showDetail('d4')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="shopping" data-name="tech world">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/tech world.jpg" class="card-img-top biz-img" alt="Tech World"/>
+            <span class="open-badge" id="badge-d5"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-primary mb-2">Shopping</span>
+            <h5 class="card-title fw-bold">Tech World</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">31 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 34 Electronics Market, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 11AM - 8PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-primary btn-sm w-100" onclick="showDetail('d5')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="health" data-name="city hospital">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/hospital.jpg" class="card-img-top biz-img" alt="City Hospital"/>
+            <span class="open-badge" id="badge-d6"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-success mb-2">Health</span>
+            <h5 class="card-title fw-bold">City Hospital</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i>
+              <small class="text-muted ms-1">5.0</small>
+            </div>
+            <p class="review-count mb-1">88 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 789 Health Avenue, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 24/7 Emergency</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-success btn-sm w-100" onclick="showDetail('d6')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="health" data-name="wellness spa">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/spa.jpg" class="card-img-top biz-img" alt="Wellness Spa"/>
+            <span class="open-badge" id="badge-d7"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-success mb-2">Health</span>
+            <h5 class="card-title fw-bold">Wellness Spa</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i>
+              <small class="text-muted ms-1">5.0</small>
+            </div>
+            <p class="review-count mb-1">56 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 7 Relaxation Lane, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 10AM - 9PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-success btn-sm w-100" onclick="showDetail('d7')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="education" data-name="elite academy">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/academy.jpg" class="card-img-top biz-img" alt="Elite Academy"/>
+            <span class="open-badge" id="badge-d8"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-warning text-dark mb-2">Education</span>
+            <h5 class="card-title fw-bold">Elite Academy</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">23 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 12 Education Street, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 9AM - 7PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-warning btn-sm w-100" onclick="showDetail('d8')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="services" data-name="quick fix services">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/services.jpg" class="card-img-top biz-img" alt="Quick Fix Services"/>
+            <span class="open-badge" id="badge-d9"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-info text-dark mb-2">Services</span>
+            <h5 class="card-title fw-bold">Quick Fix Services</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">15 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 56 Service Road, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 8AM - 10PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-info btn-sm w-100" onclick="showDetail('d9')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="travel" data-name="pearl continental hotel">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/pearl.jpg" class="card-img-top biz-img" alt="pearl continental hotel">
+            <span class="open-badge" id="badge-d10"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge mb-2" style="background:#6f42c1">Travel</span>
+            <h5 class="card-title fw-bold">Pearl Continental Hotel</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">64 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> Shahrah-e-Quaid-e-Azam, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> Open 24/7</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-sm w-100 fw-semibold" style="border:1px solid #6f42c1;color:#6f42c1" onclick="showDetail('d10')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="beauty" data-name="glamour beauty salon">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/salon.jpg" class="card-img-top biz-img" alt="glamour beauty salon">
+            <span class="open-badge" id="badge-d11"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge mb-2" style="background:#e91e8c">Beauty</span>
+            <h5 class="card-title fw-bold">Glamour Beauty Salon</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i>
+              <small class="text-muted ms-1">5.0</small>
+            </div>
+            <p class="review-count mb-1">47 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 22 MM Alam Road, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 10AM - 8PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-sm w-100 fw-semibold" style="border:1px solid #e91e8c;color:#e91e8c" onclick="showDetail('d11')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="gym" data-name="fitzone gym">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/gym.jpg" class="card-img-top biz-img" alt="fitzone gym">
+            <span class="open-badge" id="badge-d12"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-warning text-dark mb-2">Gym/Fitness</span>
+            <h5 class="card-title fw-bold">FitZone Gym</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">33 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 8 DHA Phase 5, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 6AM - 10PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-warning btn-sm w-100" onclick="showDetail('d12')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="restaurant" data-name="Lahore grill restaurant">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/bbq.jpg" class="card-img-top biz-img" alt="lahore grill restaurant">
+            <span class="open-badge" id="badge-d13"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-danger mb-2">Restaurant</span>
+            <h5 class="card-title fw-bold">Lahore Grill Restaurant</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i>
+              <small class="text-muted ms-1">5.0</small>
+            </div>
+            <p class="review-count mb-1">71 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 34 Gulberg III, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 12PM - 12AM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-danger btn-sm w-100" onclick="showDetail('d13')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 biz-card" data-category="realestate" data-name="sky properties">
+        <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+          <div class="card-img-wrap position-relative">
+            <img src="./images/estate.jpg" class="card-img-top biz-img" alt="sky properties">
+            <span class="open-badge" id="badge-d14"></span>
+          </div>
+          <div class="card-body">
+            <span class="badge bg-secondary mb-2">Real Estate</span>
+            <h5 class="card-title fw-bold">Sky Properties</h5>
+            <div class="stars mb-0">
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i>
+              <i class="bi bi-star text-warning"></i>
+              <small class="text-muted ms-1">4.0</small>
+            </div>
+            <p class="review-count mb-1">18 reviews</p>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> 15 Johar Town, Lahore</p>
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> 9AM - 6PM</p>
+          </div>
+          <div class="card-footer bg-white border-0 pb-3">
+            <button class="btn btn-outline-secondary btn-sm w-100" onclick="showDetail('d14')">View Details <i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+  </div>
+</section>
+
+
+<div class="modal fade" id="loginModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-right text-danger"></i> Login</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 pb-4">
+        <div id="loginError" class="alert alert-danger d-none py-2 small"></div>
+        <form id="loginForm" onsubmit="loginUser(event)">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address</label>
+            <input type="email" class="form-control" id="loginEmail" placeholder="you@example.com" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" class="form-control" id="loginPassword" placeholder="Enter password" required/>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-danger">
+              <i class="bi bi-box-arrow-in-right"></i> Login
+            </button>
+          </div>
+        </form>
+        <p class="text-center text-muted small mt-3 mb-0">
+          Don't have an account?
+          <a href="#" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#signupModal">Sign Up</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="signupModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-person-plus text-warning"></i> Sign Up</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 pb-4">
+        <div id="signupError" class="alert alert-danger d-none py-2 small"></div>
+        <div id="signupSuccess" class="alert alert-success d-none py-2 small"></div>
+        <form id="signupForm" onsubmit="signupUser(event)">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input type="text" class="form-control" id="signupName" placeholder="Your full name" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address</label>
+            <input type="email" class="form-control" id="signupEmail" placeholder="you@example.com" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" class="form-control" id="signupPassword" placeholder="Create a password" required minlength="6"/>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-warning text-dark fw-semibold">
+              <i class="bi bi-person-plus"></i> Create Account
+            </button>
+          </div>
+        </form>
+        <p class="text-center text-muted small mt-3 mb-0">
+          Already have an account?
+          <a href="#" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#loginModal">Login</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="add" class="py-5 bg-light">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow rounded-4 p-4">
+          <h2 class="fw-bold text-center mb-1">Add New Business</h2>
+          <p class="text-center text-muted small mb-4">List your business for free</p>
+          <form id="addForm" onsubmit="submitBusiness(event)">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Business Name</label>
+              <input type="text" class="form-control" id="bizName" placeholder="e.g. My Restaurant" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Category</label>
+              <div class="d-flex flex-wrap gap-2">
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="food" id="cFood" required/><label class="form-check-label" for="cFood">Food</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="shopping" id="cShop"/><label class="form-check-label" for="cShop">Shopping</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="health" id="cHealth"/><label class="form-check-label" for="cHealth">Health</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="education" id="cEdu"/><label class="form-check-label" for="cEdu">Education</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="services" id="cServ"/><label class="form-check-label" for="cServ">Services</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="travel" id="cTravel"/><label class="form-check-label" for="cTravel">Travel</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="beauty" id="cBeauty"/><label class="form-check-label" for="cBeauty">Beauty</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="gym" id="cGym"/><label class="form-check-label" for="cGym">Gym/Fitness</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="restaurant" id="cRest"/><label class="form-check-label" for="cRest">Restaurant</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cat" value="realestate" id="cReal"/><label class="form-check-label" for="cReal">Real Estate</label></div>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Description</label>
+              <textarea class="form-control" id="bizDesc" rows="3" placeholder="Brief description..." required></textarea>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Address</label>
+                <input type="text" class="form-control" id="bizAddr" placeholder="Street, City" required/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Phone</label>
+                <input type="text" class="form-control" id="bizPhone" placeholder="03XX XXXXXXX" required/>
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Hours</label>
+                <input type="text" class="form-control" id="bizHours" placeholder="9AM – 9PM"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Rating</label>
+                <select class="form-select" id="bizRating">
+                  <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
+                  <option value="4">⭐⭐⭐⭐ 4 Stars</option>
+                  <option value="3">⭐⭐⭐ 3 Stars</option>
+                </select>
+              </div>
+            </div>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <button type="reset" class="btn btn-outline-secondary">Clear</button>
+              <button type="submit" class="btn btn-danger px-4">
+                <i class="bi bi-plus-circle"></i> Submit Business
+              </button>
+            </div>
+          </form>
+          <div id="formSuccess" class="alert alert-success mt-3 d-none">
+            <i class="bi bi-check-circle-fill"></i> Business submitted successfully!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="py-5 bg-white">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="text-center mb-5">
+          <h2 class="fw-bold">Contact Us</h2>
+          <p class="text-muted">If you have any question? We are here — message us & contact us.</p>
+        </div>
+        <div class="row g-4">
+          <div class="col-md-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+              <h5 class="fw-bold mb-4"><i class="bi bi-info-circle text-danger"></i> Get In Touch</h5>
+              <div class="d-flex align-items-start mb-3">
+                <div class="me-3 mt-1">
+                  <span class="bg-danger-subtle rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px">
+                    <i class="bi bi-geo-alt-fill text-danger"></i>
+                  </span>
+                </div>
+                <div>
+                  <p class="fw-semibold mb-0">Address</p>
+                  <p class="text-muted small mb-0">123 Business Avenue, Gulberg III, Lahore</p>
+                </div>
+              </div>
+              <div class="d-flex align-items-start mb-3">
+                <div class="me-3 mt-1">
+                  <span class="bg-success-subtle rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px">
+                    <i class="bi bi-telephone-fill text-success"></i>
+                  </span>
+                </div>
+                <div>
+                  <p class="fw-semibold mb-0">Phone</p>
+                  <p class="text-muted small mb-0">0300-1234567</p>
+                </div>
+              </div>
+              <div class="d-flex align-items-start mb-3">
+                <div class="me-3 mt-1">
+                  <span class="bg-primary-subtle rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px">
+                    <i class="bi bi-envelope-fill text-primary"></i>
+                  </span>
+                </div>
+                <div>
+                  <p class="fw-semibold mb-0">Email</p>
+                  <p class="text-muted small mb-0">info@bizfinder.pk</p>
+                </div>
+              </div>
+              <div class="d-flex align-items-start">
+                <div class="me-3 mt-1">
+                  <span class="bg-warning-subtle rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px">
+                    <i class="bi bi-clock-fill text-warning"></i>
+                  </span>
+                </div>
+                <div>
+                  <p class="fw-semibold mb-0">Office Hours</p>
+                  <p class="text-muted small mb-0">Mon – Sat: 9AM – 6PM</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+              <h5 class="fw-bold mb-4"><i class="bi bi-send text-danger"></i> Send a Message</h5>
+              <form id="contactForm" onsubmit="submitContact(event)">
+                <div class="row g-3 mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold small">Full Name</label>
+                    <input type="text" class="form-control" placeholder="Your name" required/>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold small">Email</label>
+                    <input type="email" class="form-control" placeholder="you@example.com" required/>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Subject</label>
+                  <input type="text" class="form-control" placeholder="How can we help?" required/>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Message</label>
+                  <textarea class="form-control" rows="4" placeholder="Write your message here..." required></textarea>
+                </div>
+                <div class="d-grid">
+                  <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-send"></i> Send Message
+                  </button>
+                </div>
+              </form>
+              <div id="contactSuccess" class="alert alert-success mt-3 d-none">
+                <i class="bi bi-check-circle-fill"></i> Message sent! We'll get back to you soon.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="bg-dark text-white pt-5 pb-3">
+  <div class="container">
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <h5 class="text-danger fw-bold"><i class="bi bi-geo-alt-fill"></i> BizFinder</h5>
+        <p class="text-white small">Your go-to platform for discovering local businesses in Lahore.</p>
+      </div>
+      <div class="col-md-2">
+        <h6 class="fw-semibold mb-3">Explore</h6>
+        <ul class="list-unstyled small">
+          <li><a href="#home" class="text-white text-decoration-none">Home</a></li>
+          <li><a href="#listing" class="text-white text-decoration-none">Businesses</a></li>
+          <li><a href="#add" class="text-white text-decoration-none">Add Listing</a></li>
+          <li><a href="#contact" class="text-white text-decoration-none">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="col-md-3">
+        <h6 class="fw-semibold mb-3">Categories</h6>
+        <ul class="list-unstyled small text-white">
+          <li>Food</li>
+          <li>Shopping</li>
+          <li>Health &amp; Wellness</li>
+          <li>Education</li>
+          <li>Services</li>
+          <li>Travel</li>
+          <li>Beauty</li>
+          <li>Gym/Fitness</li>
+          <li>Restaurants</li>
+          <li>Real Estate</li>
+        </ul>
+      </div>
+      <div class="col-md-3">
+        <h6 class="fw-semibold mb-3">Contact</h6>
+        <p class="text-white small mb-1"><i class="bi bi-envelope"></i> info@bizfinder.pk</p>
+        <p class="text-white small"><i class="bi bi-telephone"></i> 0300-1234567</p>
+      </div>
+    </div>
+    <hr class="border-secondary"/>
+    <p class="text-center text-white small mb-0">
+      &copy; 2024 BizFinder &mdash; Eman Fatima | SU92-BSITM-F24-220 | Prof. Abdul Wahab
+    </p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const businesses = {
+    d1:  { name: 'Tasty Bites Restaurant',  cat: 'Food',        catKey: 'food',        rating: '5/5', reviews: 42,  addr: '123 Main Street, Lahore',           phone: '0300 1234567',  hours: '11AM - 11PM',   desc: 'Authentic Pakistani and Chinese food. Family friendly atmosphere.',    lat: 31.5204, lng: 74.3587, openHour: 11, closeHour: 23, alwaysOpen: false },
+    d2:  { name: 'Pizza Palace',             cat: 'Food',        catKey: 'food',        rating: '5/5', reviews: 38,  addr: '89 Food Street, Lahore',            phone: '0311 8889999',  hours: '12PM - 12AM',   desc: 'Best pizza in town with unique toppings and fresh ingredients.',       lat: 31.5497, lng: 74.3436, openHour: 12, closeHour: 24, alwaysOpen: false },
+    d3:  { name: 'Burger Hub',               cat: 'Food',        catKey: 'food',        rating: '4/5', reviews: 27,  addr: '15 Liberty Market, Lahore',         phone: '0300 7778889',  hours: '12PM - 1AM',    desc: 'Juicy burgers and crispy fries. Best fast food in Liberty Market.',    lat: 31.5100, lng: 74.3290, openHour: 12, closeHour: 25, alwaysOpen: false },
+    d4:  { name: 'Fashion Hub',              cat: 'Shopping',    catKey: 'shopping',    rating: '4/5', reviews: 19,  addr: '45 Mall Road, Lahore',              phone: '0321 9876543',  hours: '10AM - 9PM',    desc: 'Latest fashion clothing and accessories for men and women.',           lat: 31.5560, lng: 74.3190, openHour: 10, closeHour: 21, alwaysOpen: false },
+    d5:  { name: 'Tech World',               cat: 'Shopping',    catKey: 'shopping',    rating: '4/5', reviews: 31,  addr: '34 Electronics Market, Lahore',     phone: '0300 4445556',  hours: '11AM - 8PM',    desc: 'Latest smartphones, laptops and gadgets at competitive prices.',       lat: 31.5350, lng: 74.3100, openHour: 11, closeHour: 20, alwaysOpen: false },
+    d6:  { name: 'City Hospital',            cat: 'Health',      catKey: 'health',      rating: '5/5', reviews: 88,  addr: '789 Health Avenue, Lahore',         phone: '042 1234567',   hours: '24/7 Emergency', desc: 'Modern hospital with experienced doctors and state-of-the-art facilities.', lat: 31.5250, lng: 74.3450, openHour: 0,  closeHour: 24, alwaysOpen: true  },
+    d7:  { name: 'Wellness Spa',             cat: 'Health',      catKey: 'health',      rating: '5/5', reviews: 56,  addr: '7 Relaxation Lane, Lahore',         phone: '0322 7778889',  hours: '10AM - 9PM',    desc: 'Premium massage and beauty treatments for total relaxation.',          lat: 31.5180, lng: 74.3600, openHour: 10, closeHour: 21, alwaysOpen: false },
+    d8:  { name: 'Elite Academy',            cat: 'Education',   catKey: 'education',   rating: '4/5', reviews: 23,  addr: '12 Education Street, Lahore',       phone: '0333 5557777',  hours: '9AM - 7PM',     desc: 'Web development, digital marketing and IT courses for professionals.',  lat: 31.5420, lng: 74.3700, openHour: 9,  closeHour: 19, alwaysOpen: false },
+    d9:  { name: 'Quick Fix Services',       cat: 'Services',    catKey: 'services',    rating: '4/5', reviews: 15,  addr: '56 Service Road, Lahore',           phone: '0345 1112223',  hours: '8AM - 10PM',    desc: 'Plumbing, electrical and AC repair services at your doorstep.',        lat: 31.5300, lng: 74.3800, openHour: 8,  closeHour: 22, alwaysOpen: false },
+    d10: { name: 'Pearl Continental Hotel',  cat: 'Travel',      catKey: 'travel',      rating: '4/5', reviews: 64,  addr: 'Shahrah-e-Quaid-e-Azam, Lahore',   phone: '042 111505505', hours: 'Open 24/7',     desc: 'Luxury 5-star hotel in the heart of Lahore with world-class amenities.', lat: 31.5497, lng: 74.3236, openHour: 0,  closeHour: 24, alwaysOpen: true  },
+    d11: { name: 'Glamour Beauty Salon',     cat: 'Beauty',      catKey: 'beauty',      rating: '5/5', reviews: 47,  addr: '22 MM Alam Road, Lahore',           phone: '0300 9998887',  hours: '10AM - 8PM',    desc: 'Premium beauty treatments, hair styling and makeup services.',          lat: 31.5150, lng: 74.3400, openHour: 10, closeHour: 20, alwaysOpen: false },
+    d12: { name: 'FitZone Gym',              cat: 'Gym/Fitness', catKey: 'gym',         rating: '4/5', reviews: 33,  addr: '8 DHA Phase 5, Lahore',             phone: '0321 4443332',  hours: '6AM - 10PM',    desc: 'Modern gym with latest equipment, personal trainers and fitness classes.', lat: 31.4800, lng: 74.4000, openHour: 6,  closeHour: 22, alwaysOpen: false },
+    d13: { name: 'Lahore Grill Restaurant',  cat: 'Restaurant',  catKey: 'restaurant',  rating: '5/5', reviews: 71,  addr: '34 Gulberg III, Lahore',            phone: '042 35761234',  hours: '12PM - 12AM',   desc: 'Authentic Lahori cuisine with live BBQ and traditional recipes.',       lat: 31.5200, lng: 74.3300, openHour: 12, closeHour: 24, alwaysOpen: false },
+    d14: { name: 'Sky Properties',           cat: 'Real Estate', catKey: 'realestate',  rating: '4/5', reviews: 18,  addr: '15 Johar Town, Lahore',             phone: '0300 1112223',  hours: '9AM - 6PM',     desc: 'Trusted real estate agency for buying, selling and renting properties.', lat: 31.4700, lng: 74.2800, openHour: 9,  closeHour: 18, alwaysOpen: false }
+  };
+
+  let mapInstance = null;
+
+  function isOpenNow(b) {
+    if (b.alwaysOpen) return true;
+    const h = new Date().getHours();
+    if (b.closeHour > 24) {
+      return h >= b.openHour || h < (b.closeHour - 24);
+    }
+    if (b.closeHour === 24) {
+      return h >= b.openHour;
+    }
+    return h >= b.openHour && h < b.closeHour;
+  }
+
+  function renderOpenBadges() {
+    Object.keys(businesses).forEach(id => {
+      const el = document.getElementById('badge-' + id);
+      if (!el) return;
+      const open = isOpenNow(businesses[id]);
+      el.textContent = open ? 'Open Now' : 'Closed';
+      el.style.background = open ? '#198754' : '#dc3545';
+      el.style.color = '#fff';
+    });
+  }
+
+  let currentBizId = null;
+
+  let selectedReviewStars = 0;
+
+  function showDetail(id) {
+    window.location.href = 'detail.html?id=' + id;
+  }
+
+  function renderReviews(bizId) {
+    const allReviews = JSON.parse(localStorage.getItem('bizfinder_reviews') || '{}');
+    const reviews = allReviews[bizId] || [];
+    const container = document.getElementById('reviewsList');
+    if (reviews.length === 0) {
+      container.innerHTML = '<p class="text-muted small">No reviews yet. Be the first!</p>';
+      return;
+    }
+    container.innerHTML = reviews.map(function(r) {
+      let s = '';
+      for (let i = 1; i <= 5; i++) s += i <= r.stars ? '<i class="bi bi-star-fill text-warning" style="font-size:0.75rem"></i>' : '<i class="bi bi-star text-warning" style="font-size:0.75rem"></i>';
+      return '<div class="d-flex gap-3 mb-3">' +
+        '<div class="rounded-circle bg-danger d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0" style="width:38px;height:38px;font-size:0.85rem">' + r.name.charAt(0).toUpperCase() + '</div>' +
+        '<div><p class="fw-semibold mb-0 small">' + r.name + ' <span class="text-muted fw-normal">' + r.date + '</span></p>' +
+        '<div>' + s + '</div>' +
+        '<p class="text-secondary small mb-0 mt-1">' + r.text + '</p></div></div>';
+    }).join('');
+  }
+
+  function resetReviewStars() {
+    document.querySelectorAll('.review-star').forEach(function(s) {
+      s.className = 'bi bi-star review-star fs-5';
+      s.style.color = '#ccc';
+    });
+  }
+
+  document.addEventListener('mouseover', function(e) {
+    if (!e.target.classList.contains('review-star')) return;
+    const val = parseInt(e.target.dataset.val);
+    document.querySelectorAll('.review-star').forEach(function(s) {
+      const sv = parseInt(s.dataset.val);
+      s.className = sv <= val ? 'bi bi-star-fill review-star fs-5' : 'bi bi-star review-star fs-5';
+      s.style.color = sv <= val ? '#f59e0b' : '#ccc';
+    });
+  });
+
+  document.addEventListener('mouseout', function(e) {
+    if (!e.target.classList.contains('review-star')) return;
+    document.querySelectorAll('.review-star').forEach(function(s) {
+      const sv = parseInt(s.dataset.val);
+      s.className = sv <= selectedReviewStars ? 'bi bi-star-fill review-star fs-5' : 'bi bi-star review-star fs-5';
+      s.style.color = sv <= selectedReviewStars ? '#f59e0b' : '#ccc';
+    });
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.classList.contains('review-star')) return;
+    selectedReviewStars = parseInt(e.target.dataset.val);
+  });
+
+  function submitReview() {
+    if (!currentBizId) return;
+    const text = document.getElementById('reviewText').value.trim();
+    if (!text || selectedReviewStars === 0) {
+      alert('Please select stars and write a review.');
+      return;
+    }
+    const user = JSON.parse(localStorage.getItem('bizfinder_current_user') || 'null');
+    const name = user ? user.name : 'Guest';
+    const allReviews = JSON.parse(localStorage.getItem('bizfinder_reviews') || '{}');
+    if (!allReviews[currentBizId]) allReviews[currentBizId] = [];
+    const now = new Date();
+    allReviews[currentBizId].unshift({
+      name: name,
+      stars: selectedReviewStars,
+      text: text,
+      date: now.toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
+    });
+    localStorage.setItem('bizfinder_reviews', JSON.stringify(allReviews));
+    document.getElementById('reviewText').value = '';
+    selectedReviewStars = 0;
+    resetReviewStars();
+    renderReviews(currentBizId);
+  }
+
+  document.getElementById('detailModal') && document.getElementById('detailModal').addEventListener('hidden.bs.modal', function() {
+    if (mapInstance) { mapInstance.remove(); mapInstance = null; }
+  });
+
+  function shareCurrentBusiness() {
+    if (!currentBizId) return;
+    const b = businesses[currentBizId];
+    const text = b.name + ' — ' + b.addr + ' | ' + b.phone + ' | Hours: ' + b.hours;
+    const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.name + ' ' + b.addr);
+
+    if (navigator.share) {
+      navigator.share({
+        title: b.name,
+        text: text,
+        url: mapsUrl
+      });
+    } else {
+      const full = text + '\n' + mapsUrl;
+      navigator.clipboard.writeText(full).then(function() {
+        const btn = document.querySelector('[onclick="shareCurrentBusiness()"]');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+        btn.classList.replace('btn-outline-primary', 'btn-success');
+        setTimeout(function() {
+          btn.innerHTML = orig;
+          btn.classList.replace('btn-success', 'btn-outline-primary');
+        }, 2000);
+      });
+    }
+  }
+
+  function filterCategory(cat) {
+    const cards = document.querySelectorAll('.biz-card');
+    let visible = 0;
+    cards.forEach(c => {
+      const show = !cat || c.dataset.category === cat;
+      c.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    document.getElementById('noResults').classList.toggle('d-none', visible > 0);
+    if (cat) document.getElementById('listing').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function searchBusinesses() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const cat = document.getElementById('categoryFilter').value;
+    const cards = document.querySelectorAll('.biz-card');
+    let visible = 0;
+    cards.forEach(c => {
+      const nameMatch = !q || c.dataset.name.includes(q);
+      const catMatch = !cat || c.dataset.category === cat;
+      const show = nameMatch && catMatch;
+      c.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    document.getElementById('noResults').classList.toggle('d-none', visible > 0);
+    document.getElementById('listing').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') searchBusinesses();
+  });
+
+  var catBadgeMap = {
+    food:       { label: 'Food',        cls: 'bg-danger' },
+    shopping:   { label: 'Shopping',    cls: 'bg-primary' },
+    health:     { label: 'Health',      cls: 'bg-success' },
+    education:  { label: 'Education',   cls: 'bg-warning text-dark' },
+    services:   { label: 'Services',    cls: 'bg-info text-dark' },
+    travel:     { label: 'Travel',      cls: '', style: 'background:#6f42c1' },
+    beauty:     { label: 'Beauty',      cls: '', style: 'background:#e91e8c' },
+    gym:        { label: 'Gym/Fitness', cls: 'bg-warning text-dark' },
+    restaurant: { label: 'Restaurant',  cls: 'bg-danger' },
+    realestate: { label: 'Real Estate', cls: 'bg-secondary' }
+  };
+
+  var btnOutlineMap = {
+    food:       'btn-outline-danger',
+    shopping:   'btn-outline-primary',
+    health:     'btn-outline-success',
+    education:  'btn-outline-warning',
+    services:   'btn-outline-info',
+    travel:     '',
+    beauty:     '',
+    gym:        'btn-outline-warning',
+    restaurant: 'btn-outline-danger',
+    realestate: 'btn-outline-secondary'
+  };
+
+  var catIconMap = {
+    food:       '<i class="bi bi-egg-fried text-danger" style="font-size:4rem"></i>',
+    shopping:   '<i class="bi bi-bag-heart text-primary" style="font-size:4rem"></i>',
+    health:     '<i class="bi bi-heart-pulse text-success" style="font-size:4rem"></i>',
+    education:  '<i class="bi bi-mortarboard text-warning" style="font-size:4rem"></i>',
+    services:   '<i class="bi bi-tools text-info" style="font-size:4rem"></i>',
+    travel:     '<i class="bi bi-airplane" style="font-size:4rem;color:#6f42c1"></i>',
+    beauty:     '<i class="bi bi-scissors" style="font-size:4rem;color:#e91e8c"></i>',
+    gym:        '<i class="bi bi-bicycle text-warning" style="font-size:4rem"></i>',
+    restaurant: '<i class="bi bi-cup-hot text-danger" style="font-size:4rem"></i>',
+    realestate: '<i class="bi bi-house text-secondary" style="font-size:4rem"></i>'
+  };
+
+  let newBizCounter = 100;
+
+  function saveBizToStorage(bizData) {
+    const saved = JSON.parse(localStorage.getItem('bizfinder_added') || '[]');
+    saved.push(bizData);
+    localStorage.setItem('bizfinder_added', JSON.stringify(saved));
+  }
+
+  function addBizCard(bizData, saveToStorage) {
+    const id     = bizData.id;
+    const name   = bizData.name;
+    const cat    = bizData.catKey;
+    const addr   = bizData.addr;
+    const hours  = bizData.hours;
+    const rating = parseInt(bizData.rating);
+
+    const badge  = catBadgeMap[cat] || { label: cat, cls: 'bg-secondary' };
+    const btnCls = btnOutlineMap[cat] || '';
+    const icon   = catIconMap[cat] || '<i class="bi bi-building" style="font-size:4rem"></i>';
+
+    const badgeHtml = badge.style
+      ? `<span class="badge mb-2" style="${badge.style}">${badge.label}</span>`
+      : `<span class="badge ${badge.cls} mb-2">${badge.label}</span>`;
+
+    const btnHtml = btnCls
+      ? `<button class="btn ${btnCls} btn-sm w-100" onclick="showDetail('${id}')">View Details <i class="bi bi-arrow-right"></i></button>`
+      : `<button class="btn btn-sm w-100 fw-semibold" style="border:1px solid ${cat==='travel'?'#6f42c1':'#e91e8c'};color:${cat==='travel'?'#6f42c1':'#e91e8c'}" onclick="showDetail('${id}')">View Details <i class="bi bi-arrow-right"></i></button>`;
+
+    let starsHtml = '';
+    for (let i = 1; i <= 5; i++) {
+      starsHtml += i <= rating
+        ? '<i class="bi bi-star-fill text-warning"></i>'
+        : '<i class="bi bi-star text-warning"></i>';
+    }
+
+    businesses[id] = bizData;
+
+    const col = document.createElement('div');
+    col.className = 'col-md-6 col-lg-4 biz-card';
+    col.dataset.category = cat;
+    col.dataset.name = name.toLowerCase();
+    col.innerHTML = `
+      <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+        <div class="card-img-wrap position-relative">
+          <div class="biz-img-placeholder d-flex align-items-center justify-content-center bg-light">
+            ${icon}
+          </div>
+          <span class="open-badge" id="badge-${id}"></span>
+        </div>
+        <div class="card-body">
+          ${badgeHtml}
+          <h5 class="card-title fw-bold">${name}</h5>
+          <div class="stars mb-0">${starsHtml}<small class="text-muted ms-1">${rating}.0</small></div>
+          <p class="review-count mb-1">0 reviews</p>
+          <p class="text-muted small mb-1"><i class="bi bi-geo-alt"></i> ${addr}</p>
+          <p class="text-muted small mb-0"><i class="bi bi-clock"></i> ${hours}</p>
+        </div>
+        <div class="card-footer bg-white border-0 pb-3">${btnHtml}</div>
+      </div>`;
+
+    document.getElementById('businessGrid').appendChild(col);
+
+    const badgeEl = document.getElementById('badge-' + id);
+    if (badgeEl) {
+      const open = isOpenNow(businesses[id]);
+      badgeEl.textContent = open ? 'Open Now' : 'Closed';
+      badgeEl.style.background = open ? '#198754' : '#dc3545';
+      badgeEl.style.color = '#fff';
+    }
+
+    if (saveToStorage) saveBizToStorage(bizData);
+  }
+
+  function loadSavedBusinesses() {
+    const saved = JSON.parse(localStorage.getItem('bizfinder_added') || '[]');
+    saved.forEach(function(biz) {
+      addBizCard(biz, false);
+    });
+    if (saved.length > 0) {
+      newBizCounter = Math.max(newBizCounter, saved.length + 100);
+    }
+  }
+
+  function submitBusiness(e) {
+    e.preventDefault();
+
+    const name   = document.getElementById('bizName').value.trim();
+    const cat    = document.querySelector('input[name="cat"]:checked').value;
+    const desc   = document.getElementById('bizDesc').value.trim();
+    const addr   = document.getElementById('bizAddr').value.trim();
+    const phone  = document.getElementById('bizPhone').value.trim();
+    const hours  = document.getElementById('bizHours').value.trim() || 'N/A';
+    const rating = parseInt(document.getElementById('bizRating').value);
+    const badge  = catBadgeMap[cat] || { label: cat, cls: 'bg-secondary' };
+    const id     = 'new' + (++newBizCounter);
+
+    const bizData = {
+      id: id, name: name, cat: badge.label, catKey: cat,
+      rating: rating + '/5', reviews: 0,
+      addr: addr, phone: phone, hours: hours, desc: desc,
+      lat: 31.5204, lng: 74.3587,
+      openHour: 9, closeHour: 21, alwaysOpen: false
+    };
+
+    addBizCard(bizData, true);
+
+    document.getElementById('noResults').classList.add('d-none');
+    document.getElementById('formSuccess').classList.remove('d-none');
+    document.getElementById('addForm').reset();
+    setTimeout(function() { document.getElementById('formSuccess').classList.add('d-none'); }, 3000);
+    document.getElementById('listing').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitContact(e) {
+    e.preventDefault();
+    document.getElementById('contactSuccess').classList.remove('d-none');
+    document.getElementById('contactForm').reset();
+    setTimeout(function() { document.getElementById('contactSuccess').classList.add('d-none'); }, 3500);
+  }
+
+  function updateNavbar() {
+    const user = JSON.parse(localStorage.getItem('bizfinder_current_user') || 'null');
+    if (user) {
+      document.getElementById('navAuthButtons').classList.add('d-none');
+      document.getElementById('navUserInfo').classList.remove('d-none');
+      document.getElementById('navUserName').textContent = user.name;
+    } else {
+      document.getElementById('navAuthButtons').classList.remove('d-none');
+      document.getElementById('navUserInfo').classList.add('d-none');
+    }
+  }
+
+  function loginUser(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const users = JSON.parse(localStorage.getItem('bizfinder_users') || '[]');
+    const user = users.find(function(u) { return u.email === email && u.password === password; });
+    if (!user) {
+      document.getElementById('loginError').textContent = 'Invalid email or password.';
+      document.getElementById('loginError').classList.remove('d-none');
+      return;
+    }
+    localStorage.setItem('bizfinder_current_user', JSON.stringify(user));
+    bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+    document.getElementById('loginForm').reset();
+    document.getElementById('loginError').classList.add('d-none');
+    updateNavbar();
+  }
+
+  function signupUser(e) {
+    e.preventDefault();
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    const users = JSON.parse(localStorage.getItem('bizfinder_users') || '[]');
+    if (users.find(function(u) { return u.email === email; })) {
+      document.getElementById('signupError').textContent = 'An account with this email already exists.';
+      document.getElementById('signupError').classList.remove('d-none');
+      return;
+    }
+    users.push({ name: name, email: email, password: password });
+    localStorage.setItem('bizfinder_users', JSON.stringify(users));
+    localStorage.setItem('bizfinder_current_user', JSON.stringify({ name: name, email: email, password: password }));
+    document.getElementById('signupError').classList.add('d-none');
+    document.getElementById('signupSuccess').textContent = 'Account created! Welcome, ' + name + '!';
+    document.getElementById('signupSuccess').classList.remove('d-none');
+    setTimeout(function() {
+      bootstrap.Modal.getInstance(document.getElementById('signupModal')).hide();
+      document.getElementById('signupForm').reset();
+      document.getElementById('signupSuccess').classList.add('d-none');
+      updateNavbar();
+    }, 1200);
+  }
+
+  function logoutUser() {
+    localStorage.removeItem('bizfinder_current_user');
+    updateNavbar();
+  }
+
+  updateNavbar();
+  renderOpenBadges();
+  loadSavedBusinesses();
+</script>
+</body>
+</html>
